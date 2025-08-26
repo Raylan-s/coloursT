@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>感谢，您已完成实验</h1>
+<p>被试编号：<strong>{{ pid }}</strong></p>
+<p>请留下您的手机号码（可关联支付宝用于发放被试费）：</p>
+
+<form method="post" action="{{ url_for('save_phone') }}" class="form">
+  <input name="phone" placeholder="手机号" maxlength="30" required>
+  <button class="btn" type="submit">确定</button>
+</form>
+
+<p class="note">提交后页面将尝试自动关闭；若未关闭，请手动关闭该标签页。</p>
+{% endblock %}

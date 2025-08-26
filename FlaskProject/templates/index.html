@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>在线颜色差异实验</title>
+  <style>
+    body { font-family: sans-serif; text-align:center; padding:20px; }
+    .colors { display:flex; justify-content:center; gap:40px; margin:30px 0; }
+    .color-box { width:120px; height:120px; border:2px solid #000; }
+    .slider { width:60%; }
+    .btn { margin-top:20px; padding:10px 20px; background:#4f8eff; color:white; border:none; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <h1>颜色差异评分</h1>
+
+  <p>被试编号: <input id="pid" placeholder="如 S001"></p>
+
+  <div class="colors">
+    <div class="color-box" id="c1" style="background:#ff0000"></div>
+    <div class="color-box" id="c2" style="background:#00ff00"></div>
+  </div>
+
+  <p>差异程度: <span id="val">50</span></p>
+  <input type="range" min="0" max="100" value="50" id="slider" class="slider">
+
+  <br>
+  <button class="btn" onclick="submitData()">提交</button>
+
+  <p id="msg"></p>
+
+  <script>
+    const slider = document.getElementById("slider");
+    const val = document.getElementById("val");
+    slider.oninput = () => { val.textContent = slider.value; };
+
+    function submitData(){
+      const pid = document.getElementById("pid").value.trim();
+      if(!pid){ alert("请输入编号"); return; }
+      fetch("/submit", {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          pid: pid,
+          color1: document.getElementById("c1").style.background,
+          color2: document.getElementById("c2").style.background,
+          rating: slider.value
+        })
+      })
+      .then(r => r.json())
+      .then(j => {
+        if(j.ok){
+          document.getElementById("msg").textContent = "提交成功!";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

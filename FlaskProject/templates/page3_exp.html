@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>主实验</h1>
+
+<div id="trial-area" class="colors">
+  <div class="color-box" id="left"></div>
+  <div class="color-box" id="right"></div>
+</div>
+
+<div class="ctrl">
+  <div>差异评分：<span id="val">未选择</span></div>
+
+  <!-- 尺标 + 滑条 -->
+  <div class="scale">
+    <div class="labels">
+      <span>相同</span>
+      <span>差异极大</span>
+    </div>
+
+    <input type="range" id="slider" min="0" max="10" step="1" />
+
+    <!-- 竖线刻度（11 个刻度，对应 0..10） -->
+    <div class="tick-bar" aria-hidden="true">
+      <span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span>
+      <span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span>
+    </div>
+
+    <!-- 刻度数字 -->
+    <div class="tick-nums" aria-hidden="true">
+      <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+    </div>
+  </div>
+
+  <button id="next" class="btn" disabled>提交 / 下一题</button>
+</div>
+
+<p id="progress"></p>
+<p id="msg" class="ok"></p>
+
+<script>
+let trials = [];
+let idx = 0;
+let tStart = 0;
+let touched = false;
+
+const leftBox = document.getElementById("left");
+const rightBox = document.getElementById("right");
+const slider = document.getElementById("slider");
+const val = document.getElementById("val");
+const nextBtn = document.getElementById("next");
+const progress = document.getElementById("progress");
+const msg = document.getElementById("msg");
+
+slider.addEventListener("input", () => {
+  touched = true;
+  val.textContent = slider.value;
+  nextBtn.disabled = false;
+});
+
+function renderTrial() {
+  if (idx >= trials.length) {
+    window.location.href = "/thanks";
+    return;
+  }
+  const t = trials[idx];
+  leftBox.style.background = t.left;
+  rightBox.style.background = t.right;
+
+  // 重置评分状态：无默认值、按钮禁用、显示“未选择”
+  touched = false;
+  val.textContent = "未选择";
+  slider.value = 0;  // 物理位置会在最左，但不计入，直到用户拖动
+  nextBtn.disabled = true;
+
+  progress.textContent = `进度：${idx+1} / ${trials.length}`;
+  msg.textContent = "";
+  tStart = performance.now();
+}
+
+nextBtn.onclick = async () => {
+  if (!touched) { msg.textContent = "请先选择分数"; return; }
+
+  const t = trials[idx];
+  const payload = {
+    trial_id: t.trial_id,
+    left: t.left,
+    right: t.right,
+    rating: Number(slider.value),          // 0-10 整数
+    rt_ms: Math.round(performance.now() - tStart)
+  };
+
+  try {
+    const res = await fetch("/submit", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const j = await res.json();
+    if (j.ok) {
+      idx += 1;
+      renderTrial();
+    } else {
+      msg.textContent = "提交失败，请重试";
+    }
+  } catch(e) {
+    msg.textContent = "网络错误，请重试";
+  }
+};
+
+fetch("/trials").then(r => r.json()).then(j => {
+  trials = j.trials || [];
+  renderTrial();
+});
+</script>
+{% endblock %}
